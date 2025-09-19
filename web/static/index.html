@@ -32,7 +32,7 @@
       <div class="two">
         <section>
           <div class="card-title">Clientes</div>
-          <form method="post" action="generate/clients">
+          <form id="form-clientes" method="post" action="generate/clients">
             <div class="grid">
               <div>
                 <label for="count">Quantidade</label>
@@ -52,6 +52,7 @@
             </div>
             <div class="actions">
               <button type="submit">Gerar Clientes (ZIP)</button>
+              <span id="status-clientes" class="hint" style="margin-left:8px;"></span>
             </div>
             <div class="note">Saída: clientes_ficticios.csv e clientes_ficticios.xlsx</div>
           </form>
@@ -59,7 +60,7 @@
 
         <section>
           <div class="card-title">Compras</div>
-          <form method="post" action="generate/purchases" enctype="multipart/form-data">
+          <form id="form-compras" method="post" action="generate/purchases" enctype="multipart/form-data">
             <div class="grid">
               <div style="grid-column: 1 / -1">
                 <label for="clients_csv">Clientes (CSV)</label>
@@ -98,6 +99,7 @@
             </div>
             <div class="actions">
               <button type="submit">Gerar Compras (ZIP)</button>
+              <span id="status-compras" class="hint" style="margin-left:8px;"></span>
             </div>
             <div class="note">Saída: compras.csv e compras.xlsx</div>
           </form>
@@ -106,6 +108,75 @@
 
       <p class="note">Proteção: HTTP Basic. Defina <code>DBGEN_PASSWORD</code> (e opcionalmente <code>DBGEN_USER</code>) no servidor.</p>
     </div>
+    <script>
+      (function() {
+        const $ = (sel, root=document) => root.querySelector(sel);
+        const on = (el, ev, fn) => el && el.addEventListener(ev, fn);
+
+        function saveClients() {
+          try {
+            localStorage.setItem('dbgen_clients_count', $('#count').value || '');
+            localStorage.setItem('dbgen_clients_domain', $('#domain').value || '');
+            localStorage.setItem('dbgen_clients_seed', $('#seed').value || '');
+          } catch (e) {}
+        }
+        function loadClients() {
+          try {
+            const v1 = localStorage.getItem('dbgen_clients_count'); if (v1) $('#count').value = v1;
+            const v2 = localStorage.getItem('dbgen_clients_domain'); if (v2) $('#domain').value = v2;
+            const v3 = localStorage.getItem('dbgen_clients_seed'); if (v3) $('#seed').value = v3;
+          } catch (e) {}
+        }
+
+        function saveCompras() {
+          try {
+            localStorage.setItem('dbgen_p_rows', $('#rows').value || '');
+            localStorage.setItem('dbgen_p_valor_min', $('#valor_min').value || '');
+            localStorage.setItem('dbgen_p_valor_max', $('#valor_max').value || '');
+            localStorage.setItem('dbgen_p_inicio', $('#inicio').value || '');
+            localStorage.setItem('dbgen_p_fim', $('#fim').value || '');
+            localStorage.setItem('dbgen_p_filiais', $('#filiais').value || '');
+            localStorage.setItem('dbgen_p_seed', $('#seed2').value || '');
+          } catch (e) {}
+        }
+        function loadCompras() {
+          try {
+            const map = {
+              rows: 'dbgen_p_rows', valor_min: 'dbgen_p_valor_min', valor_max: 'dbgen_p_valor_max',
+              inicio: 'dbgen_p_inicio', fim: 'dbgen_p_fim', filiais: 'dbgen_p_filiais', seed2: 'dbgen_p_seed'
+            };
+            Object.entries(map).forEach(([id, key]) => {
+              const v = localStorage.getItem(key); if (v) { const el = document.getElementById(id); if (el) el.value = v; }
+            });
+          } catch (e) {}
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+          // Restore values
+          loadClients();
+          loadCompras();
+
+          // Auto-save on change
+          ['#count','#domain','#seed'].forEach(sel => on($(sel), 'input', saveClients));
+          ['#rows','#valor_min','#valor_max','#inicio','#fim','#filiais','#seed2']
+            .forEach(sel => on($(sel), 'input', saveCompras));
+
+          // Lightweight status messages without changing backend behavior
+          const formC = $('#form-clientes');
+          const statusC = $('#status-clientes');
+          on(formC, 'submit', function() {
+            if (statusC) { statusC.textContent = 'Gerando… o download iniciará em instantes'; }
+            saveClients();
+          });
+
+          const formP = $('#form-compras');
+          const statusP = $('#status-compras');
+          on(formP, 'submit', function() {
+            if (statusP) { statusP.textContent = 'Gerando… o download iniciará em instantes'; }
+            saveCompras();
+          });
+        });
+      })();
+    </script>
   </body>
   </html>
-
